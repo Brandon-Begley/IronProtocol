@@ -1,14 +1,20 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useDispatch } from 'react-redux';
 import { AppDispatch } from '../redux/store';
 import { setUser } from '../redux/userSlice';
 import { createId } from '../utils/id';
 import { colors, radii, shadows } from '../theme';
+import type { RootStackParamList } from '../navigation/RootNavigator';
+
+type LoginScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Login'>;
 
 export function LoginScreen() {
   const dispatch = useDispatch<AppDispatch>();
+  const navigation = useNavigation<LoginScreenNavigationProp>();
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
     name: '',
@@ -41,16 +47,28 @@ export function LoginScreen() {
       email: formData.email,
       isAuthenticated: true,
     }));
+    navigation.navigate('Home');
   };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <TouchableOpacity
+        accessibilityLabel="Back to dashboard"
+        style={styles.backButton}
+        onPress={() => navigation.navigate('Home')}
+      >
+        <MaterialIcons name="arrow-back" size={20} color={colors.text} />
+        <Text style={styles.backButtonText}>Back</Text>
+      </TouchableOpacity>
+
       <View style={styles.brandBlock}>
         <View style={styles.logoMark}>
           <MaterialIcons name="science" size={34} color={colors.cyan} />
         </View>
-        <Text style={styles.appTitle}>Peptide TRT Tracker</Text>
-        <Text style={styles.subtitle}>A focused protocol and dosing dashboard for local tracking.</Text>
+        <Text style={styles.appTitle}>Iron Protocol</Text>
+        <Text style={styles.subtitle}>
+          Keep using IronProtocol locally, or add an optional account profile for your saved tracking workspace.
+        </Text>
       </View>
 
       <View style={styles.formContainer}>
@@ -115,10 +133,12 @@ export function LoginScreen() {
         )}
 
         <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-          <Text style={styles.buttonText}>{isLogin ? 'Enter Dashboard' : 'Create Account'}</Text>
+          <Text style={styles.buttonText}>{isLogin ? 'Continue to Account' : 'Create Optional Account'}</Text>
         </TouchableOpacity>
 
-        <Text style={styles.demoText}>Demo mode accepts any email and password.</Text>
+        <Text style={styles.demoText}>
+          Account setup is optional. It can help preserve protocols and tracking history on this device; cloud sync is not enabled.
+        </Text>
       </View>
 
       <View style={styles.signalRow}>
@@ -151,6 +171,24 @@ const styles = StyleSheet.create({
   brandBlock: {
     alignItems: 'center',
     marginBottom: 24,
+  },
+  backButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 18,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  backButtonText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '800',
   },
   button: {
     alignItems: 'center',

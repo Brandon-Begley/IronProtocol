@@ -1,13 +1,23 @@
 import React from 'react';
-import { StyleSheet, View, Text, ScrollView } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { StackNavigationProp } from '@react-navigation/stack';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useSelector } from 'react-redux';
-import { RootState } from '../redux/store';
+import { useDispatch, useSelector } from 'react-redux';
+import { AppDispatch, RootState } from '../redux/store';
 import { colors, radii, shadows } from '../theme';
 import { DoseLog, Protocol } from '../redux/protocolSlice';
+import { dismissGuestAccountPrompt } from '../redux/userSlice';
 import { getProtocolVialStatus } from '../utils/vial';
+import type { HomeTabParamList, RootStackParamList } from '../navigation/RootNavigator';
+
+type HomeScreenNavigationProp = BottomTabNavigationProp<HomeTabParamList, 'Home'>;
+type RootNavigationProp = StackNavigationProp<RootStackParamList>;
 
 export function HomeScreen() {
+  const navigation = useNavigation<HomeScreenNavigationProp>();
+  const dispatch = useDispatch<AppDispatch>();
   const user = useSelector((state: RootState) => state.user);
   const trtCycles = useSelector((state: RootState) => state.trt.cycles);
   const protocols = useSelector((state: RootState) => state.protocol.protocols);
@@ -21,6 +31,13 @@ export function HomeScreen() {
   const recentDoses = [...doseLogs]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
+  const greeting = user.isAuthenticated && user.name
+    ? `Good to see you, ${user.name}`
+    : 'Welcome to IronProtocol';
+  const shouldShowGuestAccountPrompt = !user.isAuthenticated && !user.hasDismissedGuestAccountPrompt;
+  const handleOpenAccount = () => {
+    navigation.getParent<RootNavigationProp>()?.navigate('Login');
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -30,11 +47,43 @@ export function HomeScreen() {
             <View style={styles.liveDot} />
             <Text style={styles.statusPillText}>{activeProtocols.length} active protocols</Text>
           </View>
-          <MaterialIcons name="bolt" size={24} color={colors.cyan} />
+          {user.isAuthenticated ? (
+            <MaterialIcons name="bolt" size={24} color={colors.cyan} />
+          ) : (
+            <TouchableOpacity
+              accessibilityLabel="Open account options"
+              style={styles.accountButton}
+              onPress={handleOpenAccount}
+            >
+              <MaterialIcons name="account-circle" size={22} color={colors.cyan} />
+            </TouchableOpacity>
+          )}
         </View>
-        <Text style={styles.title}>Good to see you, {user.name}</Text>
+        <Text style={styles.title}>{greeting}</Text>
         <Text style={styles.subtitle}>Dose adherence, protocol load, and recent activity in one focused view.</Text>
       </View>
+
+      {shouldShowGuestAccountPrompt && (
+        <View style={styles.accountPrompt}>
+          <View style={styles.accountPromptTextBlock}>
+            <Text style={styles.accountPromptTitle}>Save your progress</Text>
+            <Text style={styles.accountPromptBody}>
+              Create an account to help preserve your protocols and tracking history.
+            </Text>
+          </View>
+          <View style={styles.accountPromptActions}>
+            <TouchableOpacity style={styles.accountPromptPrimary} onPress={handleOpenAccount}>
+              <Text style={styles.accountPromptPrimaryText}>Create Account</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.accountPromptSecondary}
+              onPress={() => dispatch(dismissGuestAccountPrompt())}
+            >
+              <Text style={styles.accountPromptSecondaryText}>Not Now</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <View style={styles.metricGrid}>
         <View style={styles.metricCard}>
@@ -182,6 +231,71 @@ function DashboardVialCard({ protocol, doseLogs }: { protocol: Protocol; doseLog
 }
 
 const styles = StyleSheet.create({
+  accountButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  accountPrompt: {
+    ...shadows.card,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.card,
+    borderWidth: 1,
+    marginBottom: 14,
+    padding: 14,
+  },
+  accountPromptActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  accountPromptBody: {
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  accountPromptPrimary: {
+    alignItems: 'center',
+    backgroundColor: colors.blue,
+    borderRadius: radii.control,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  accountPromptPrimaryText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  accountPromptSecondary: {
+    alignItems: 'center',
+    backgroundColor: colors.black,
+    borderColor: colors.border,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  accountPromptSecondaryText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  accountPromptTextBlock: {
+    flexShrink: 1,
+  },
+  accountPromptTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
   card: {
     ...shadows.card,
     backgroundColor: colors.surfaceElevated,

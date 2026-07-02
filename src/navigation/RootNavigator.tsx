@@ -1,9 +1,7 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { RootState } from '../redux/store';
 import { HomeScreen } from '../screens/HomeScreen';
 import { TRTScreen } from '../screens/TRTScreen';
 import { CalculatorScreen } from '../screens/CalculatorScreen';
@@ -11,16 +9,20 @@ import { HealthScreen } from '../screens/HealthScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { colors } from '../theme';
 
-const Stack = createStackNavigator();
-const Tab = createBottomTabNavigator();
-
 export type RootStackParamList = {
+  Home: undefined;
   Login: undefined;
+};
+
+export type HomeTabParamList = {
   Home: undefined;
   Protocols: undefined;
   Calculator: undefined;
   Health: undefined;
 };
+
+const Stack = createStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<HomeTabParamList>();
 
 function HomeTabs() {
   return (
@@ -67,15 +69,10 @@ function HomeTabs() {
 }
 
 export function RootNavigator() {
-  const isAuthenticated = useSelector((state: RootState) => state.user.isAuthenticated);
-
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {!isAuthenticated ? (
-        <Stack.Screen name="Login" component={LoginScreen} />
-      ) : (
-        <Stack.Screen name="Home" component={HomeTabs} />
-      )}
+    <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Home" component={HomeTabs} />
+      <Stack.Screen name="Login" component={LoginScreen} />
     </Stack.Navigator>
   );
 }

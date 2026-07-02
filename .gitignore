@@ -8,6 +8,7 @@ lerna-debug.log*
 
 # Dependencies
 node_modules/
+node-v*-win-x64/
 .pnp
 .pnp.js
 
